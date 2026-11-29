@@ -126,18 +126,36 @@ st.markdown("""
         font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
     }
 
+    [data-testid="stMarkdownContainer"],
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stMarkdownContainer"] li,
+    [data-testid="stMarkdownContainer"] span,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    [data-testid="stCheckbox"] label,
+    [data-testid="stCheckbox"] span,
+    [data-testid="stFileUploaderDropzoneInstructions"],
+    [data-testid="stFileUploaderDropzoneInstructions"] span,
+    [data-testid="stFileUploaderDropzoneInstructions"] small {
+        color: var(--nb-text) !important;
+    }
+
     [data-testid="stHeader"] {
         background-color: rgba(1, 15, 31, 0.85) !important;
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid var(--nb-border);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(66, 71, 84, 0.35);
     }
 
     [data-testid="stSidebar"] {
         background-color: var(--nb-surface-lowest) !important;
-        border-right: 1px solid var(--nb-border) !important;
+        border-right: 1px solid rgba(66, 71, 84, 0.35) !important;
     }
 
-    [data-testid="stSidebar"] * {
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] span {
         color: var(--nb-text) !important;
     }
 
@@ -145,12 +163,12 @@ st.markdown("""
     [data-testid="stSidebar"] h2,
     [data-testid="stSidebar"] h3 {
         font-family: 'Geist', sans-serif !important;
-        font-size: 0.78rem !important;
+        font-size: 0.72rem !important;
         font-weight: 600 !important;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: var(--nb-secondary) !important;
-        margin-top: 0.5rem;
+        color: var(--nb-outline) !important;
+        margin-top: 0.4rem;
     }
 
     h1, h2, h3, h4, .app-title {
@@ -378,19 +396,40 @@ st.markdown("""
         border-radius: 4px;
     }
 
-    /* Chat Input Focus Glow */
+    /* Chat Input Focus Glow & Bottom Dock */
+    [data-testid="stBottom"],
+    [data-testid="stBottom"] > div {
+        background-color: var(--nb-bg) !important;
+        border-top: 1px solid rgba(66, 71, 84, 0.3) !important;
+    }
     [data-testid="stChatInput"] {
         background-color: var(--nb-surface-low) !important;
-        border: 1px solid var(--nb-border) !important;
+        border: 1px solid rgba(66, 71, 84, 0.5) !important;
         border-radius: 10px !important;
         transition: border-color 180ms var(--nb-ease), box-shadow 200ms var(--nb-ease) !important;
     }
     [data-testid="stChatInput"]:focus-within {
         border-color: var(--nb-cyan) !important;
-        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3), 0 0 20px rgba(56, 189, 248, 0.2) !important;
+        box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 0 20px rgba(56, 189, 248, 0.25) !important;
     }
     [data-testid="stChatInput"] textarea {
         color: var(--nb-text-strong) !important;
+        background-color: transparent !important;
+    }
+    [data-testid="stChatInput"] textarea::placeholder {
+        color: var(--nb-outline) !important;
+    }
+    [data-testid="stChatInput"] button {
+        background-color: var(--nb-primary) !important;
+        color: #002e6a !important;
+        border-radius: 8px !important;
+        transition: transform 140ms var(--nb-ease), background-color 180ms var(--nb-ease) !important;
+    }
+    [data-testid="stChatInput"] button:hover {
+        background-color: var(--nb-secondary) !important;
+    }
+    [data-testid="stChatInput"] button:active {
+        transform: scale(0.94) !important;
     }
 
     /* Expanders & Citation Passage Cards */
@@ -532,10 +571,10 @@ st.markdown("""
 <div class="app-header">
     <div class="app-brand">
         <h1 class="app-title">NoteBot</h1>
-        <span class="app-badge">RAG Workspace</span>
+        <span class="app-badge">Session Active</span>
     </div>
 </div>
-<p class="app-subtitle">Conversational RAG and Academic Document Intelligence (Multi-Doc Ingestion, Hybrid Search, MMR, and Persistent FAISS)</p>
+<p class="app-subtitle">Academic Document Intelligence &amp; Conversational RAG</p>
 """, unsafe_allow_html=True)
 
 
@@ -884,21 +923,21 @@ if uploaded_files:
             st.markdown(f"""
             <div class="stat-box">
                 <div class="stat-label">Active Documents</div>
-                <div class="stat-value">{docs_count} file(s)</div>
+                <div class="stat-value">{docs_count} <span style="font-size:0.78rem;font-weight:500;color:#4edea3;">Indexed in Vector DB</span></div>
             </div>
             """, unsafe_allow_html=True)
         with m2:
             st.markdown(f"""
             <div class="stat-box">
                 <div class="stat-label">Indexed Chunks</div>
-                <div class="stat-value">{total_chunks:,}</div>
+                <div class="stat-value">{total_chunks:,} <span style="font-size:0.78rem;font-weight:500;color:#8c909f;">Chunks total</span></div>
             </div>
             """, unsafe_allow_html=True)
         with m3:
             st.markdown(f"""
             <div class="stat-box">
-                <div class="stat-label">Retrieval Mode</div>
-                <div class="stat-value">{mode_key.upper()}</div>
+                <div class="stat-label">Retrieval Pipeline</div>
+                <div class="stat-value" style="color:#7bd0ff;">{mode_key.upper()} <span style="font-size:0.78rem;font-weight:500;color:#4edea3;">Active</span></div>
             </div>
             """, unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
