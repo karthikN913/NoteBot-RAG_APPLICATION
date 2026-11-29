@@ -612,6 +612,9 @@ if "active_documents" not in st.session_state:
 if "show_dashboard" not in st.session_state:
     st.session_state.show_dashboard = True
 
+if "attached_chat_files" not in st.session_state:
+    st.session_state.attached_chat_files = {}
+
 
 # ---------------------------------------------------------------------------
 # Sidebar: Provider, Embeddings & RAG Configuration
@@ -798,18 +801,50 @@ if selected_embed_provider != EMBED_FASTEMBED and not embed_api_key:
 
 
 # ---------------------------------------------------------------------------
+# Inline Chat Input with Built-in File Attachment Icon
+# ---------------------------------------------------------------------------
+chat_submission = st.chat_input(
+    "Ask NoteBot a question or attach PDFs...",
+    accept_file="multiple",
+    file_type=["pdf"],
+    key="main_chat_input"
+)
+
+submitted_text = None
+if chat_submission is not None:
+    if isinstance(chat_submission, str):
+        submitted_text = chat_submission
+    else:
+        submitted_text = getattr(chat_submission, "text", "") or ""
+        attached_files = getattr(chat_submission, "files", None) or []
+        for af in attached_files:
+            af_bytes = af.getvalue()
+            is_valid, val_err = validate_uploaded_file(af.name, af_bytes)
+            if not is_valid:
+                st.error(val_err)
+                st.stop()
+            st.session_state.attached_chat_files[af.name] = af_bytes
+
+
+# ---------------------------------------------------------------------------
 # Ingestion, Chunking & Persistent Vector Store Pipeline
 # ---------------------------------------------------------------------------
+combined_files_map = {}
 if uploaded_files:
-    # 1. File Validation
-    valid_file_payloads = []
     for f in uploaded_files:
         f_bytes = f.getvalue()
         is_valid, val_err = validate_uploaded_file(f.name, f_bytes)
         if not is_valid:
             st.error(val_err)
             st.stop()
-        valid_file_payloads.append((f.name, f_bytes))
+        combined_files_map[f.name] = f_bytes
+
+for fname, fbytes in st.session_state.attached_chat_files.items():
+    if fname not in combined_files_map:
+        combined_files_map[fname] = fbytes
+
+if combined_files_map:
+    valid_file_payloads = list(combined_files_map.items())
 
     # Compute dataset hash for persistence
     files_info = [{"name": name, "size": len(b)} for name, b in valid_file_payloads]
@@ -870,7 +905,7 @@ if uploaded_files:
                     # Persist index to disk
                     save_metadata = {
                         "dataset_hash": dataset_hash,
-                        "files": [f.name for f in uploaded_files],
+                        "files": [name for name, _ in valid_file_payloads],
                         "total_chunks": len(all_docs),
                         "chunk_size": chunk_size,
                         "chunk_overlap": chunk_overlap,
@@ -898,7 +933,7 @@ if uploaded_files:
                 st.stop()
 
     # Document Metrics Dashboard (Collapsible via Hide/Show Toggle)
-    docs_count = len(uploaded_files)
+    docs_count = len(valid_file_payloads)
     total_chunks = len(st.session_state.active_documents)
     unique_sources = list({d.metadata.get("source", "Doc") for d in st.session_state.active_documents})
 
@@ -974,9 +1009,8 @@ if uploaded_files:
                         </div>
                         """, unsafe_allow_html=True)
 
-    # Chat Input Box
-    user_query = st.chat_input("Ask NoteBot a question or follow-up about your documents...")
-    active_query = user_query or preset_query
+    # Active Query from Inline Chat Input or Quick Study Prompt
+    active_query = (submitted_text.strip() if submitted_text else None) or preset_query
 
     if active_query:
         clean_query = sanitize_user_query(active_query)
@@ -1068,8 +1102,11 @@ if uploaded_files:
                 st.error(classify_api_error(e).lstrip("\u274c ").strip())
 
 else:
+    if submitted_text and submitted_text.strip():
+        st.warning("Please attach a PDF using the file icon in the input box below or upload one in the sidebar before asking a question.")
+
     # Landing instructions
-    st.info("Upload one or more PDF documents in the sidebar to start your continuous study session.")
+    st.info("Attach a PDF directly in the input bar below or upload documents in the sidebar to start your study session.")
 
     st.markdown("""
     ### NoteBot Capabilities
