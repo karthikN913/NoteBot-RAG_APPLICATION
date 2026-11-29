@@ -33,7 +33,7 @@ from notebot.config.settings import (
 )
 from notebot.config.logging_config import setup_logger
 from notebot.utils.validators import validate_uploaded_file, sanitize_user_query
-from notebot.ingestion.pdf_loader import ingest_documents, load_single_pdfhey the application only works when the document is uploaded through the dashboard "now ur task is that i want both dashboard as well as the file upload icon inside the input text field to perform the same operation both must accept the document the user can upload either throught the dashboard or through the input field both should function the same way accept the document aperform all the operations nd provide the correct  output " at last push all the changes to the github repo
+from notebot.ingestion.pdf_loader import ingest_documents, load_single_pdf
 from notebot.chunking.chunker import chunk_documents
 from notebot.embeddings.embedding_manager import get_embedding_model
 from notebot.vectorstore.faiss_manager import FAISSIndexManager
