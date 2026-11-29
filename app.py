@@ -33,7 +33,7 @@ from notebot.config.settings import (
 )
 from notebot.config.logging_config import setup_logger
 from notebot.utils.validators import validate_uploaded_file, sanitize_user_query
-from notebot.ingestion.pdf_loader import ingest_documents, load_single_pdf
+from notebot.ingestion.pdf_loader import ingest_documents, load_single_pdfhey the application only works when the document is uploaded through the dashboard "now ur task is that i want both dashboard as well as the file upload icon inside the input text field to perform the same operation both must accept the document the user can upload either throught the dashboard or through the input field both should function the same way accept the document aperform all the operations nd provide the correct  output " at last push all the changes to the github repo
 from notebot.chunking.chunker import chunk_documents
 from notebot.embeddings.embedding_manager import get_embedding_model
 from notebot.vectorstore.faiss_manager import FAISSIndexManager
@@ -124,7 +124,48 @@ st.markdown("""
         background-color: var(--nb-bg) !important;
         color: var(--nb-text) !important;
         font-family: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+        /* Fade‑in for the whole app */
+        animation: nbFadeIn 0.6s ease-out both;
     }
+    @keyframes nbFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    /* Input focus transition */
+    input, textarea {
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    input:focus, textarea:focus {
+        border-color: #4adea3 !important;
+        box-shadow: 0 0 0 2px rgba(74,222,163,0.2) !important;
+    }
+    /* Button hover effect */
+    button {
+        transition: background-color 0.3s ease, transform 0.1s ease;
+    }
+    button:hover {
+        background-color: #4adea3 !important;
+        transform: translateY(-1px);
+    }
+    /* File uploader slide‑up animation */
+    .stFileUploader > div:first-child {
+        animation: nbSlideUp 0.5s ease-out both;
+    }
+    @keyframes nbSlideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    /* Chat input animation */
+    [data-testid="stChatInput"] {
+        animation: nbSlideUp 0.5s ease-out both;
+    }
+    /* API key input (text_input) focus styling – same as generic inputs */
+    .stTextInput input {
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .stTextInput input:focus {
+        border-color: #4adea3 !important;
+        box-shadow: 0 0 0 2px rgba(74,222,163,0.2) !important;
+    }
+    /* Answer display fade‑in */
+    .stChatMessage .assistant {
+        animation: nbFadeIn 0.6s ease-out both;
+    }
+
 
     [data-testid="stMarkdownContainer"],
     [data-testid="stMarkdownContainer"] p,
