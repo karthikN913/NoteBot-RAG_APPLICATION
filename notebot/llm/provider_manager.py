@@ -66,6 +66,35 @@ _LLM_CLIENT_CACHE = {}
 _DISCOVERED_GEMINI_MODELS = {}
 
 
+_EXCLUDED_GEMINI_MODEL_TOKENS = (
+    "embedding",
+    "-tts",
+    "-image",
+    "image-generation",
+    "native-audio",
+    "-audio",
+    "robotics",
+    "computer-use",
+    "deep-research",
+    "customtools",
+    "aqa",
+    "imagen",
+    "veo",
+)
+
+
+def _is_chat_capable_gemini_model(clean_name: str, actions: List[str]) -> bool:
+    """Returns True if the model name and supported actions represent a text-chat Gemini model."""
+    lower = clean_name.lower()
+    if not lower.startswith("gemini-"):
+        return False
+    if any(tok in lower for tok in _EXCLUDED_GEMINI_MODEL_TOKENS):
+        return False
+    if actions:
+        return any("generateContent" in a or "generate_content" in a for a in actions)
+    return True
+
+
 def get_available_gemini_models(api_key: Optional[str] = None) -> List[str]:
     """Dynamically queries the Google Gemini API to discover supported models for this specific API key.
     Caches results per API key hash. If discovery fails or key is missing, falls back to the robust static hierarchy.
@@ -79,46 +108,62 @@ def get_available_gemini_models(api_key: Optional[str] = None) -> List[str]:
         return _DISCOVERED_GEMINI_MODELS[key_hash]
 
     discovered = []
+    fallback_candidates = []
     try:
         from google.genai.client import Client
         client = Client(api_key=k)
         for m in client.models.list():
             name = m.name or ""
             clean_name = name.replace("models/", "").strip()
-            # Filter for text generation models
+            if not clean_name:
+                continue
             actions = getattr(m, "supported_actions", []) or []
-            if actions:
-                supports_gen = any("generateContent" in a or "generate_content" in a for a in actions)
-            else:
-                supports_gen = "gemini" in clean_name.lower() and "embedding" not in clean_name.lower()
 
-            if supports_gen and clean_name and clean_name not in discovered:
-                discovered.append(clean_name)
+            if _is_chat_capable_gemini_model(clean_name, actions):
+                if clean_name not in discovered:
+                    discovered.append(clean_name)
+            elif "gemini" in clean_name.lower() and "embedding" not in clean_name.lower():
+                supports_gen = any("generateContent" in a or "generate_content" in a for a in actions) if actions else True
+                if supports_gen and clean_name not in fallback_candidates:
+                    fallback_candidates.append(clean_name)
     except Exception as e:
         logger.warning(f"Dynamic Gemini model discovery encountered ({e}); using static hierarchy.")
 
-    if discovered:
-        # Sort priority: flash models first, then pro models
+    candidates = discovered or fallback_candidates
+    if candidates:
+        # Sort priority: stable flash models first, then newer/other flash, then pro models
         def model_priority(name: str):
             n = name.lower()
-            if "2.5-flash" in n:
-                return 0
-            if "2.0-flash" in n:
-                return 1
-            if "flash-latest" in n:
-                return 2
+            if n == "gemini-2.5-flash":
+                return (0, n)
+            if n == "gemini-2.5-flash-lite":
+                return (1, n)
+            if "2.5-flash" in n and "preview" not in n and "exp" not in n:
+                return (2, n)
+            if n == "gemini-2.0-flash":
+                return (3, n)
+            if n == "gemini-2.0-flash-lite":
+                return (4, n)
+            if "2.0-flash" in n and "preview" not in n and "exp" not in n:
+                return (5, n)
+            if n == "gemini-flash-latest":
+                return (6, n)
+            if "flash" in n and "preview" not in n and "exp" not in n:
+                return (7, n)
             if "flash" in n:
-                return 3
-            if "2.5-pro" in n:
-                return 4
+                return (8, n)
+            if n == "gemini-2.5-pro":
+                return (9, n)
+            if "pro" in n and "preview" not in n and "exp" not in n:
+                return (10, n)
             if "pro" in n:
-                return 5
-            return 10
+                return (11, n)
+            return (20, n)
 
-        discovered.sort(key=model_priority)
-        _DISCOVERED_GEMINI_MODELS[key_hash] = discovered
-        logger.info(f"Dynamically discovered {len(discovered)} active Gemini models for API key.")
-        return discovered
+        candidates.sort(key=model_priority)
+        _DISCOVERED_GEMINI_MODELS[key_hash] = candidates
+        logger.info(f"Dynamically discovered {len(candidates)} active Gemini models for API key.")
+        return candidates
 
     return DEFAULT_LLM_MODELS[PROVIDER_GOOGLE]
 

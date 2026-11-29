@@ -5,8 +5,8 @@ from typing import List, Dict, Any, Generator, Tuple
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.documents import Document
-from notebot.config.settings import DEFAULT_LLM_MODELS
-from notebot.llm.provider_manager import get_llm_instance
+from notebot.config.settings import DEFAULT_LLM_MODELS, PROVIDER_GOOGLE
+from notebot.llm.provider_manager import get_llm_instance, get_available_gemini_models
 from notebot.config.logging_config import setup_logger
 
 logger = setup_logger("notebot.response_generator")
@@ -101,11 +101,18 @@ def stream_rag_response(
 
     context_str = format_context_for_prompt(documents)
 
-    # Resilient model resolution: user preferred model first, with automatic hierarchy fallback on 404/failure
-    hierarchy = DEFAULT_LLM_MODELS.get(provider.lower(), ["gpt-4o-mini"])
+    # Resilient model resolution: user preferred model first, then dynamically discovered models (for Google),
+    # followed by the static hierarchy as a fallback safety net.
+    prov_lower = provider.lower()
+    hierarchy = DEFAULT_LLM_MODELS.get(prov_lower, ["gpt-4o-mini"])
+    discovered_models = get_available_gemini_models(api_key) if prov_lower == PROVIDER_GOOGLE else []
+
     models_to_try = []
     if model_override and model_override.strip():
         models_to_try.append(model_override.strip())
+    for m in discovered_models:
+        if m not in models_to_try:
+            models_to_try.append(m)
     for m in hierarchy:
         if m not in models_to_try:
             models_to_try.append(m)
@@ -140,6 +147,10 @@ def stream_rag_response(
                 break
         except Exception as e:
             last_err = e
+            err_lower = str(e).lower()
+            # Fail fast on authentication / invalid API key errors instead of retrying every model
+            if any(tok in err_lower for tok in ("401", "invalid_api_key", "api_key_invalid", "authentication")):
+                raise
             logger.warning(f"Model '{mod}' failed ({e}); automatically attempting next candidate in hierarchy.")
             continue
 
