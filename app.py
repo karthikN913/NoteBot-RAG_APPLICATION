@@ -811,6 +811,7 @@ chat_submission = st.chat_input(
 )
 
 submitted_text = None
+_new_inline_files_attached = False
 if chat_submission is not None:
     if isinstance(chat_submission, str):
         submitted_text = chat_submission
@@ -823,7 +824,15 @@ if chat_submission is not None:
             if not is_valid:
                 st.error(val_err)
                 st.stop()
+            if af.name not in st.session_state.attached_chat_files:
+                _new_inline_files_attached = True
             st.session_state.attached_chat_files[af.name] = af_bytes
+
+
+# If new files were attached via chat input without a text message, rerun so
+# the ingestion pipeline sees them before the user's next query.
+if _new_inline_files_attached and not (submitted_text and submitted_text.strip()):
+    st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -1103,12 +1112,13 @@ if combined_files_map:
 
 else:
     if submitted_text and submitted_text.strip():
-        st.warning("Please attach a PDF using the file icon in the input box below or upload one in the sidebar before asking a question.")
+        st.warning("Please attach a PDF using the file icon in the input box or upload one in the sidebar before asking a question.")
 
-    # Landing instructions
-    st.info("Attach a PDF directly in the input bar below or upload documents in the sidebar to start your study session.")
+    # Landing instructions — only show when no files are present anywhere
+    if not st.session_state.attached_chat_files:
+        st.info("Attach a PDF directly in the input bar below or upload documents in the sidebar to start your study session.")
 
-    st.markdown("""
+        st.markdown("""
     ### NoteBot Capabilities
     - **Multi-Document Ingestion**: Upload multiple textbooks, research papers, or study notes simultaneously.
     - **Decoupled Embeddings**: Choose between Google Gemini embeddings, OpenAI embeddings, or **100% Free Offline FastEmbed**.
